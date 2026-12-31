@@ -21,23 +21,36 @@ def question_submit(request):
     if request.method == "POST":
         post = json.loads(request.body.decode("utf-8"))
 
+        title = post["title"]
+        duplicate_title = {
+            "code": 1,
+            "stdout": "",
+            "stderr": "This title is already in use. Please choose another title.",
+        }
+        if Question.objects.filter(title=title).exists():
+            return JsonResponse(duplicate_title)
+
         test_case = prepare_test_case(post["test_case"])
         solution = post["solution"]
 
         code_run_result = run_code(solution, test_case)["run"]
 
         if code_run_result["code"] == 0:
-            question = Question(
-                title=post["title"],
-                question=post["question"],
-                questionHTML=markdown(post["question"]),
-                solution=post["solution"],
-                test_case=post["test_case"],
-                start_snippet=post["start_snippet"],
-                created_by=active_user,
-                difficulty=post["difficulty"],
+            # Another submission may have taken the title while the code ran.
+            question, created = Question.objects.get_or_create(
+                title=title,
+                defaults={
+                    "question": post["question"],
+                    "questionHTML": markdown(post["question"]),
+                    "solution": solution,
+                    "test_case": post["test_case"],
+                    "start_snippet": post["start_snippet"],
+                    "created_by": active_user,
+                    "difficulty": post["difficulty"],
+                },
             )
-            question.save()
+            if not created:
+                return JsonResponse(duplicate_title)
 
             messages.success(request, "Question Added Successfully")
             return JsonResponse({"pk": question.pk, "code": 0})
