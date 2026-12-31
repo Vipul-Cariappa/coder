@@ -16,7 +16,7 @@ class QuestionForm(forms.ModelForm):
         )
 
         help_texts = {
-            "title": "Give a meaning full title to the question",
+            "title": "Choose a unique title. Titles awaiting verification are also reserved.",
             "question": "Describe the question. Provide some examples for specific inputs",
             "start_snippet": "Add a starting code block to help the user start to solve the question",
             "solution": "Provide your solution for our system to verify",
